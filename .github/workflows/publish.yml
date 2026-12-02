@@ -1,0 +1,54 @@
+name: Publicera Instagram-inlägg
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      check:
+        description: "Testa bara att nyckeln fungerar"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testa nyckeln
+        if: ${{ inputs.check }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python publish.py --check
+
+      - name: Publicera inlägg som är på tur
+        if: ${{ !inputs.check }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python publish.py
+
+      - name: Spara status
+        if: ${{ !inputs.check }}
+        run: |
+          if ! git diff --quiet schedule.json; then
+            git config user.name "instagram-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add schedule.json
+            git commit -m "Uppdatera publiceringsstatus"
+            git pull --rebase
+            git push
+          fi
