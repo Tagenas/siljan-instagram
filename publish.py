@@ -105,7 +105,11 @@ def check() -> None:
 
 def main() -> None:
     if not IG_USER_ID or not IG_TOKEN:
-        sys.exit("IG_USER_ID och IG_TOKEN saknas. Lägg in dem som hemligheter i GitHub.")
+        msg = "IG_USER_ID och IG_TOKEN saknas. Lägg in dem som hemligheter i GitHub."
+        if "--check" in sys.argv:
+            sys.exit(msg)
+        print(msg)
+        return
 
     if "--check" in sys.argv:
         check()
